@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Neon Kalkulyator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#171640">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&display=swap">
+<style>
+:root{
+  --bg1:#1b1146;--bg2:#0d2a4a;--glass:rgba(255,255,255,.07);--glass2:rgba(255,255,255,.14);
+  --line:rgba(255,255,255,.16);--text:#f4f1ff;--dim:#a9a3d6;
+  --num:#7ff0ff;--numglow:rgba(127,240,255,.7);
+  --op:#ff7ad9;--opglow:rgba(255,122,217,.7);
+  --fn:#ffd479;--fnglow:rgba(255,212,121,.65);
+  --eq1:#8f6bff;--eq2:#ff5fa8;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(100% 55% at 12% 0%,#3b1d66 0%,rgba(59,29,102,0) 70%),linear-gradient(180deg,#171640,#0f1233);color:#f4f1ff;
+  font-family:"Outfit",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.calc{width:min(100%,400px);height:min(100%,760px);display:flex;flex-direction:column;padding:16px;box-sizing:border-box;gap:14px}
+.screen{flex:1;min-height:120px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;padding:12px 8px;overflow:hidden}
+.hist{font-size:1.15rem;color:#9d98d6;min-height:1.5em;font-weight:300;word-break:break-all;text-align:right}
+.out{font-size:4.2rem;font-weight:700;line-height:1.1;color:#e9e6ff;text-shadow:0 0 12px rgba(190,170,255,.9),0 0 34px rgba(150,120,255,.6);white-space:nowrap;max-width:100%;transition:font-size .15s}
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+button{font:inherit;font-size:1.7rem;font-weight:700;aspect-ratio:1/0.92;border-radius:22px;cursor:pointer;position:relative;overflow:hidden;
+  --c:#69ecff;--g:rgba(105,236,255,.5);color:var(--c);
+  background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03));
+  border:1.5px solid var(--g);text-shadow:0 0 10px var(--c),0 0 24px var(--g);
+  box-shadow:inset 0 0 12px var(--g),0 0 14px var(--g),0 8px 18px rgba(0,0,0,.35);
+  animation:glow 3.2s ease-in-out infinite;
+  transition:transform .09s ease,filter .09s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:nth-child(3n){animation-delay:-1.1s}
+button:nth-child(3n+1){animation-delay:-2.2s}
+@keyframes glow{50%{box-shadow:inset 0 0 20px var(--g),0 0 28px var(--g),0 8px 18px rgba(0,0,0,.35)}}
+button:focus-visible{outline:2px solid #7ff0ff;outline-offset:2px}
+.o{font-size:2rem}
+.f{font-size:1.45rem}
+button[data-k="C"],button[data-k="%"],button[data-k="÷"]{--c:#ffa24d;--g:rgba(255,162,77,.5)}
+button[data-k="±"]{--c:#b68cff;--g:rgba(182,140,255,.5)}
+button[data-k="×"]{--c:#a58bff;--g:rgba(110,150,255,.55)}
+button[data-k="−"]{--c:#e07bff;--g:rgba(224,123,255,.5)}
+button[data-k="+"]{--c:#ff5fb0;--g:rgba(255,95,176,.5)}
+button[data-k="⌫"]{--c:#cfc9ff;--g:rgba(207,201,255,.35)}
+button.o.on{background:linear-gradient(160deg,var(--c),#7a5cff);color:#fff;text-shadow:none}
+button:active,button.hit{transform:scale(.9);filter:brightness(1.5);animation:none;box-shadow:inset 0 0 26px var(--g),0 0 36px var(--g)}
+button.eq{--g:rgba(190,100,255,.7);color:#fff;border:none;font-size:2.2rem;
+  background:linear-gradient(135deg,#4aa8ff,#a45cff 55%,#ff5fa8);text-shadow:0 0 12px rgba(255,255,255,.8);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 26px var(--g);animation:pulse 2.6s ease-in-out infinite}
+@keyframes pulse{50%{filter:brightness(1.22)}}
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);animation:r .5s ease-out forwards;pointer-events:none}
+@keyframes r{to{transform:scale(3.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){button{animation:none}.out{transition:none}.ripple{display:none}}
+@media (max-height:640px){.out{font-size:3rem}button{font-size:1.3rem;aspect-ratio:1/0.7}}
+</style>
+</head>
+<body>
+<main class="calc">
+  <section class="screen" aria-live="polite">
+    <div class="hist" id="hist"></div>
+    <div class="out" id="out">0</div>
+  </section>
+  <div class="pad" id="pad">
+    <button class="f" data-k="C">C</button>
+    <button class="f" data-k="±">±</button>
+    <button class="f" data-k="%">%</button>
+    <button class="o" data-k="÷">÷</button>
+    <button class="n" data-k="7">7</button><button class="n" data-k="8">8</button><button class="n" data-k="9">9</button>
+    <button class="o" data-k="×">×</button>
+    <button class="n" data-k="4">4</button><button class="n" data-k="5">5</button><button class="n" data-k="6">6</button>
+    <button class="o" data-k="−">−</button>
+    <button class="n" data-k="1">1</button><button class="n" data-k="2">2</button><button class="n" data-k="3">3</button>
+    <button class="o" data-k="+">+</button>
+    <button class="n" data-k="0">0</button><button class="n" data-k=".">,</button>
+    <button class="f" data-k="⌫" aria-label="O’chirish">⌫</button>
+    <button class="eq" data-k="=">=</button>
+  </div>
+</main>
+<script>
+(function(){
+  var out=document.getElementById('out'),hist=document.getElementById('hist'),pad=document.getElementById('pad');
+  var cur='0',prev=null,op=null,fresh=false,err=false;
+  function fmt(s){
+    if(s==='Xato')return s;
+    var neg=s[0]==='-',t=neg?s.slice(1):s,p=t.split('.'),i=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+    return (neg?'-':'')+i+(p.length>1?','+p[1]:'');
+  }
+  function show(){
+    var t=fmt(cur);out.textContent=t;
+    out.style.fontSize=t.length>14?'2rem':t.length>10?'2.8rem':t.length>7?'3.5rem':'';
+    var btns=pad.querySelectorAll('.o');
+    for(var i=0;i<btns.length;i++)btns[i].classList.toggle('on',btns[i].dataset.k===op&&fresh);
+  }
+  function calc(a,b,o){
+    a=parseFloat(a);b=parseFloat(b);var r;
+    if(o==='+')r=a+b;else if(o==='−')r=a-b;else if(o==='×')r=a*b;else{if(b===0)return null;r=a/b}
+    return String(parseFloat(r.toPrecision(12)));
+  }
+  function press(k){
+    if(err){cur='0';prev=null;op=null;hist.textContent='';err=false}
+    if(/^[0-9]$/.test(k)){
+      if(fresh||cur==='0'){cur=k;fresh=false}else if(cur.replace(/[-.]/g,'').length<15)cur+=k;
+    }else if(k==='.'){
+      if(fresh){cur='0.';fresh=false}else if(cur.indexOf('.')<0)cur+='.';
+    }else if(k==='C'){cur='0';prev=null;op=null;fresh=false;hist.textContent='';
+    }else if(k==='±'){if(cur!=='0')cur=cur[0]==='-'?cur.slice(1):'-'+cur;
+    }else if(k==='%'){cur=String(parseFloat((parseFloat(cur)/100).toPrecision(12)));
+    }else if(k==='⌫'){if(!fresh){cur=cur.length>1&&!(cur.length===2&&cur[0]==='-')?cur.slice(0,-1):'0'}
+    }else if(k==='='){
+      if(op!==null&&prev!==null){
+        var r=calc(prev,cur,op);hist.textContent=fmt(prev)+' '+op+' '+fmt(cur)+' =';
+        if(r===null){cur='Xato';err=true}else cur=r;
+        prev=null;op=null;fresh=true;
+      }
+    }else{
+      if(op!==null&&prev!==null&&!fresh){
+        var r2=calc(prev,cur,op);
+        if(r2===null){cur='Xato';err=true;prev=null;op=null;show();return}
+        cur=r2;
+      }
+      prev=cur;op=k;fresh=true;hist.textContent=fmt(prev)+' '+op;
+    }
+    show();
+  }
+  function buzz(){try{if(navigator.vibrate)navigator.vibrate(8)}catch(e){}}
+  pad.addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b)return;
+    var rect=b.getBoundingClientRect(),d=Math.max(rect.width,rect.height)/2,s=document.createElement('span');
+    s.className='ripple';s.style.width=s.style.height=d+'px';
+    s.style.left=(e.clientX-rect.left-d/2)+'px';s.style.top=(e.clientY-rect.top-d/2)+'px';
+    b.appendChild(s);setTimeout(function(){s.remove()},520);
+    buzz();press(b.dataset.k);
+  });
+  var map={'*':'×','/':'÷','-':'−',',':'.','Enter':'=','Backspace':'⌫','Escape':'C','Delete':'C'};
+  document.addEventListener('keydown',function(e){
+    var k=map[e.key]||e.key;
+    if(/^[0-9.+−×÷=%⌫C]$/.test(k)){
+      e.preventDefault();
+      var b=pad.querySelector('[data-k="'+k+'"]');
+      if(b){b.classList.add('hit');setTimeout(function(){b.classList.remove('hit')},110)}
+      press(k);
+    }
+  });
+  show();
+})();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
+</body>
+</html>
